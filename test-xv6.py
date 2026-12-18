@@ -254,6 +254,8 @@ def test_reduced():
     check_shell(q, "echo hi > -sample")
     check_shell(q, "wc -c -- -sample", r"^3 -sample$")
     check_shell(q, "wctimecheck", r"^wctimecheck: PASS$")
+    check_shell(q, "diffcheck", r"^diffcheck: PASS$")
+    check_shell(q, "datetimecheck", r"^datetimecheck: PASS$")
     check_shell(q, "wc -z", r"^wc: unknown option -z$")
     check_shell(q, "echo changed > copy.txt")
     check_shell(q, "diff README copy.txt", r"^1 < ", r"^1 > changed$")

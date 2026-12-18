@@ -6,17 +6,18 @@ This is an AI-authored study aid for the xv6 RISC-V reduced project. Ahmed and M
 
 We extended the xv6 RISC-V teaching operating system with four user commands, four required system-call features, and two CPU scheduling modes. The new commands are `find`, `cp`, `wc`, and `diff`. The system-call work covers `getppid`, `getptable`, `uptime`, and `datetime`. The `ps` command exercises the parent-process and process-table calls. FCFS is non-preemptive; priority scheduling is preemptive.
 
-The supplied requirements PDF describes a four-student group. Our team has two students, so the four command/system-call assignments are split across Ahmed and Mohamed, with both students responsible for understanding and demonstrating both schedulers. Confirm that the instructor accepts this two-person adaptation.
+The supplied requirements PDF describes four command and system-call assignments. Our team has two students, each responsible for two feature branches. Both students review and demonstrate both schedulers. Confirm that the instructor accepts this two-person allocation.
 
-## Proposed two-student review split
+## Four branches and two students
 
-| Student | Commands | System-call work and demonstration |
+| Branch | Student review owner | Assignment |
 | --- | --- | --- |
-| Mohamed | `find`, `wc` | `getppid`, `uptime`, shared `ps` integration |
-| Ahmed | `cp`, `diff` | `getptable`, `datetime`, shared `ps` integration |
-| Both | Review kernel scheduling and test the integrated system | Explain the FCFS and priority modes |
+| `student1-find-getppid` | Mohamed | `find`, `getppid`, shared `ps` |
+| `student2-cp-getptable` | Ahmed | `cp`, `getptable`, shared `ps` |
+| `student1-wc-uptime` | Mohamed | `wc`, `uptime`, `wctimecheck` |
+| `student2-diff-datetime` | Ahmed | `diff`, `datetime`, `diffcheck`, `datetimecheck` |
 
-These are review areas, not a substitute for genuine student contributions. Each student should review the assigned code, make their own accurately attributed commit, and be ready to explain it.
+The original student PRs cover the first two branches. The later follow-up commits are AI-assisted. Each student should review the assigned code, contribute genuine work where required, and be ready to explain it.
 
 ## Where the implementation lives
 
