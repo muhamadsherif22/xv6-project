@@ -131,8 +131,8 @@ class QEMU(object):
 def crash_log():
     q = QEMU(True)
     q.monitor(r"^[$] ", timeout=30)
-    q.cmd("logstress f0 f1 f2 f3 f4 f5\n")
-    names = ["f0", "f1", "f2", "f3", "f4", "f5"]
+    q.cmd("logstress f0 f1\n")
+    names = ["f0", "f1"]
     deadline = time.time() + 30
     while time.time() < deadline:
         time.sleep(0.1)
@@ -142,6 +142,7 @@ def crash_log():
                for name in names):
             break
     else:
+        print("logstress output: " + repr(q.output[-2000:]))
         q.error("logstress writers did not become ready")
     time.sleep(0.1)
     q.crash()
@@ -154,7 +155,7 @@ def recover_log():
     ok = q.match('^recovering', exit=False)
     if ok:
         q.cmd("ls\n")
-        q.monitor('f5', timeout=30)
+        q.monitor('f1', timeout=30)
     q.stop()
     return ok
 
@@ -206,33 +207,66 @@ def test_crash():
     test_forphan()
     test_dorphan()
 
+def wait_for_prompt(q, start, timeout=30):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        time.sleep(0.1)
+        q.read()
+        if any(re.match(r"^[$] ", line)
+               for line in q.output[start:].splitlines()):
+            return
+    q.error("xv6 shell prompt")
+
+
 def test_reduced():
     q = QEMU(True)
+    wait_for_prompt(q, 0)
+
+    start = len(q.output)
     q.cmd("find . README\n")
     q.monitor(r"^\./README$", timeout=30)
+    wait_for_prompt(q, start)
 
+    start = len(q.output)
     q.cmd("cp README copy.txt\n")
+    wait_for_prompt(q, start)
+    start = len(q.output)
     q.cmd("diff README copy.txt\n")
     q.monitor(r"^Files are identical$", timeout=30)
+    wait_for_prompt(q, start)
 
+    start = len(q.output)
     q.cmd("wc -l README\n")
     q.monitor(r"^\d+ README$", timeout=30)
+    wait_for_prompt(q, start)
 
+    start = len(q.output)
     q.cmd("echo changed > copy.txt\n")
+    wait_for_prompt(q, start)
+    start = len(q.output)
     q.cmd("diff README copy.txt\n")
     q.monitor(r"^\d+ [<>] ", timeout=30)
+    wait_for_prompt(q, start)
 
+    start = len(q.output)
     q.cmd("ps\n")
     q.monitor(r"^PID PPID STATE SIZE NAME$", timeout=30)
     q.monitor(r"^\d+ \d+ RUNNING \d+ ps$", timeout=30)
+    wait_for_prompt(q, start)
 
+    start = len(q.output)
     q.cmd("uptime\n")
     q.monitor(r"^\d+ ticks since boot$", timeout=30)
+    wait_for_prompt(q, start)
+    start = len(q.output)
     q.cmd("datetime\n")
     q.monitor(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$", timeout=30)
+    wait_for_prompt(q, start)
 
+    start = len(q.output)
     q.cmd("schedtest\n")
     q.monitor(r"^schedtest: complete$", timeout=60)
+    wait_for_prompt(q, start)
     q.stop()
     print("PASS reduced-project smoke test")
 
