@@ -142,6 +142,7 @@ def crash_log():
                for name in names):
             break
     else:
+        print("logstress output: " + repr(q.output[-2000:]))
         q.error("logstress writers did not become ready")
     time.sleep(0.1)
     q.crash()
