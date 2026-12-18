@@ -13,9 +13,12 @@ print2(int value)
 static void
 print4(int value)
 {
-  if (value < 1000) printf("0");
-  if (value < 100) printf("0");
-  if (value < 10) printf("0");
+  if (value < 1000)
+    printf("0");
+  if (value < 100)
+    printf("0");
+  if (value < 10)
+    printf("0");
   printf("%d", value);
 }
 

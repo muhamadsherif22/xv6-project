@@ -14,8 +14,8 @@ struct counts {
 static int
 space(int c)
 {
-  return c == ' ' || c == '\t' || c == '\n' || c == '\r' ||
-         c == '\f' || c == '\v';
+  return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' ||
+         c == '\v';
 }
 
 static int
@@ -97,10 +97,18 @@ main(int argc, char *argv[])
     }
     for (j = 1; argv[i][j]; j++) {
       switch (argv[i][j]) {
-      case 'l': lines = 1; break;
-      case 'w': words = 1; break;
-      case 'c': bytes = 1; break;
-      case 'L': longest = 1; break;
+      case 'l':
+        lines = 1;
+        break;
+      case 'w':
+        words = 1;
+        break;
+      case 'c':
+        bytes = 1;
+        break;
+      case 'L':
+        longest = 1;
+        break;
       default:
         fprintf(2, "wc: unknown option -%c\n", argv[i][j]);
         exit(1);

@@ -2,7 +2,7 @@
 #include "user/user.h"
 
 #define CHILD_HIGH_PRIORITY 30
-#define CHILD_LOW_PRIORITY 5
+#define CHILD_LOW_PRIORITY  5
 
 static void
 run_for_ticks(int duration)

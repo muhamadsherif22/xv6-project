@@ -122,7 +122,7 @@ sys_getppid(void)
   int ppid = 0;
 
   acquire(&wait_lock);
-  if(p->parent)
+  if (p->parent)
     ppid = p->parent->pid;
   release(&wait_lock);
   return ppid;

@@ -26,9 +26,8 @@ days_in_year(int year)
 int
 datetime_now(struct datetime_info *out)
 {
-  static const int month_days[12] = {
-    31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
-  };
+  static const int month_days[12] = {31, 28, 31, 30, 31, 30,
+                                     31, 31, 30, 31, 30, 31};
   uint64 seconds, days, day_seconds;
   int year, month, mdays;
 

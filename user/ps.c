@@ -38,8 +38,8 @@ main(int argc, char *argv[])
   }
   printf("PID PPID STATE SIZE NAME\n");
   for (i = 0; i < count; i++) {
-    printf("%d %d %s %d %s\n", table[i].pid, table[i].ppid,
-           table[i].state, (int)table[i].size, table[i].name);
+    printf("%d %d %s %d %s\n", table[i].pid, table[i].ppid, table[i].state,
+           (int)table[i].size, table[i].name);
   }
   exit(0);
 }

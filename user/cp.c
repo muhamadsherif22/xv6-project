@@ -11,8 +11,8 @@ same_file(const char *src, const char *dst)
   struct stat a, b;
   if (strcmp(src, dst) == 0)
     return 1;
-  if (stat(src, &a) == 0 && stat(dst, &b) == 0 &&
-      a.dev == b.dev && a.ino == b.ino)
+  if (stat(src, &a) == 0 && stat(dst, &b) == 0 && a.dev == b.dev &&
+      a.ino == b.ino)
     return 1;
   return 0;
 }

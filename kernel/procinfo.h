@@ -4,9 +4,9 @@
 #include "types.h"
 
 #define PROCINFO_STATE_LEN 10
-#define PROCINFO_NAME_LEN 16
-#define DEFAULT_PRIORITY 10
-#define MAX_PRIORITY 31
+#define PROCINFO_NAME_LEN  16
+#define DEFAULT_PRIORITY   10
+#define MAX_PRIORITY       31
 
 // Stable, user-visible snapshot of one process-table entry.
 struct procinfo {

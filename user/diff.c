@@ -3,7 +3,7 @@
 #include "user/user.h"
 
 #define INITIAL_LINE 128
-#define MAX_LINE (1024 * 1024)
+#define MAX_LINE     (1024 * 1024)
 
 struct line {
   char *data;
@@ -171,8 +171,10 @@ main(int argc, char *argv[])
       different = 1;
       show_line(number, '>', &right, argv[2]);
     }
-    if (has_left) free(left.data);
-    if (has_right) free(right.data);
+    if (has_left)
+      free(left.data);
+    if (has_right)
+      free(right.data);
     number++;
   }
   close(a);
