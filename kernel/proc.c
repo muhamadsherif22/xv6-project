@@ -552,7 +552,9 @@ static struct proc *
 choose_runnable(void)
 {
   struct proc *p, *best = 0;
+#ifdef SCHEDULER_PRIORITY
   int best_priority = -1;
+#endif
   uint64 best_order = ~0ULL;
 
   for (p = proc; p < &proc[NPROC]; p++) {
@@ -569,7 +571,9 @@ choose_runnable(void)
 #endif
       if (better) {
         best = p;
+#ifdef SCHEDULER_PRIORITY
         best_priority = p->priority;
+#endif
         best_order = p->ready_order;
       }
     }
