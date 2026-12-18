@@ -32,7 +32,7 @@ class QEMU(object):
         self.output = ""
         self.outbytes = bytearray()
         self.reported = 0
-        time.sleep(1)
+        self.monitor(r"^[$] ", timeout=30)
 
     def reset_fs(self):
         try:
