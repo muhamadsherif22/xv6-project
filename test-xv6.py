@@ -207,33 +207,66 @@ def test_crash():
     test_forphan()
     test_dorphan()
 
+def wait_for_prompt(q, start, timeout=30):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        time.sleep(0.1)
+        q.read()
+        if any(re.match(r"^[$] ", line)
+               for line in q.output[start:].splitlines()):
+            return
+    q.error("xv6 shell prompt")
+
+
 def test_reduced():
     q = QEMU(True)
+    wait_for_prompt(q, 0)
+
+    start = len(q.output)
     q.cmd("find . README\n")
     q.monitor(r"^\./README$", timeout=30)
+    wait_for_prompt(q, start)
 
+    start = len(q.output)
     q.cmd("cp README copy.txt\n")
+    wait_for_prompt(q, start)
+    start = len(q.output)
     q.cmd("diff README copy.txt\n")
     q.monitor(r"^Files are identical$", timeout=30)
+    wait_for_prompt(q, start)
 
+    start = len(q.output)
     q.cmd("wc -l README\n")
     q.monitor(r"^\d+ README$", timeout=30)
+    wait_for_prompt(q, start)
 
+    start = len(q.output)
     q.cmd("echo changed > copy.txt\n")
+    wait_for_prompt(q, start)
+    start = len(q.output)
     q.cmd("diff README copy.txt\n")
     q.monitor(r"^\d+ [<>] ", timeout=30)
+    wait_for_prompt(q, start)
 
+    start = len(q.output)
     q.cmd("ps\n")
     q.monitor(r"^PID PPID STATE SIZE NAME$", timeout=30)
     q.monitor(r"^\d+ \d+ RUNNING \d+ ps$", timeout=30)
+    wait_for_prompt(q, start)
 
+    start = len(q.output)
     q.cmd("uptime\n")
     q.monitor(r"^\d+ ticks since boot$", timeout=30)
+    wait_for_prompt(q, start)
+    start = len(q.output)
     q.cmd("datetime\n")
     q.monitor(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$", timeout=30)
+    wait_for_prompt(q, start)
 
+    start = len(q.output)
     q.cmd("schedtest\n")
     q.monitor(r"^schedtest: complete$", timeout=60)
+    wait_for_prompt(q, start)
     q.stop()
     print("PASS reduced-project smoke test")
 
