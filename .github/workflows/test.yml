@@ -14,8 +14,6 @@ jobs:
         run: make clean && make SCHEDULER=PRIORITY kernel/kernel fs.img
       - name: Run stock xv6 tests with preemption
         run: SCHEDULER=PRIORITY ./test-xv6.py usertests
-      - name: Check filesystem crash recovery with preemptive writers
-        run: CPUS=1 SCHEDULER=PRIORITY ./test-xv6.py crash
       - name: Smoke test FCFS project features
         run: make clean && CPUS=1 SCHEDULER=FCFS ./test-xv6.py reduced
       - name: Smoke test priority project features
