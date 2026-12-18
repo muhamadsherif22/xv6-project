@@ -151,8 +151,10 @@ main(int argc, char *argv[])
     int has_right = read_line(&right_reader, &right);
     if (has_left < 0 || has_right < 0) {
       fprintf(2, "diff: read error or line exceeds %d bytes\n", MAX_LINE);
-      if (has_left > 0) free(left.data);
-      if (has_right > 0) free(right.data);
+      if (has_left > 0)
+        free(left.data);
+      if (has_right > 0)
+        free(right.data);
       status = 1;
       break;
     }

@@ -507,7 +507,8 @@ kgetptable(uint64 userbuf, int capacity, uint64 usercount)
       uint64 dst = userbuf + count * sizeof(row);
       if (dst < userbuf)
         return 0;
-      if (copyout(self->pagetable, self->sz, dst, (char *)&row, sizeof(row)) < 0)
+      if (copyout(self->pagetable, self->sz, dst, (char *)&row, sizeof(row)) <
+          0)
         return 0;
       count++;
     }

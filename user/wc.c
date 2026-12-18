@@ -57,20 +57,22 @@ print_counts(struct counts *c, int lines, int words, int bytes, int longest,
              const char *name)
 {
   int first = 1;
-#define FIELD(enabled, value) \
-  do { \
-    if (enabled) { \
-      if (!first) printf(" "); \
-      printf("%d", value); \
-      first = 0; \
-    } \
+#define FIELD(enabled, value)                                                  \
+  do {                                                                         \
+    if (enabled) {                                                             \
+      if (!first)                                                              \
+        printf(" ");                                                           \
+      printf("%d", value);                                                     \
+      first = 0;                                                               \
+    }                                                                          \
   } while (0)
   FIELD(lines, c->lines);
   FIELD(words, c->words);
   FIELD(bytes, c->bytes);
   FIELD(longest, c->longest);
   if (name) {
-    if (!first) printf(" ");
+    if (!first)
+      printf(" ");
     printf("%s", name);
   }
   printf("\n");
