@@ -4,6 +4,7 @@
 #include "riscv.h"
 #include "spinlock.h"
 #include "proc.h"
+#include "kernel/pstat.h"
 #include "defs.h"
 
 struct cpu cpus[NCPU];
@@ -700,4 +701,41 @@ procdump(void)
     printk("%d %s %s", p->pid, state, p->name);
     printk("\n");
   }
+}
+
+int
+getptable(uint64 addr, int nproc)
+{
+  struct proc *p;
+  struct pstat *kp;
+  int idx = 0;
+
+  if(nproc < 1 || addr == 0)
+    return 0;
+
+  kp = (struct pstat*)kalloc();
+  if(kp == 0)
+    return 0;
+  memset(kp, 0, sizeof(*kp));
+
+  for(p = proc; p < &proc[NPROC]; p++){
+    acquire(&p->lock);
+    if(p->state != UNUSED && idx < nproc && idx < PSTAT_NPROC){
+      kp->pid[idx] = p->pid;
+      kp->ppid[idx] = p->parent ? p->parent->pid : 0;
+      kp->state[idx] = p->state;
+      kp->sz[idx] = p->sz;
+      safestrcpy(kp->name[idx], p->name, sizeof(kp->name[idx]));
+      idx++;
+    }
+    release(&p->lock);
+  }
+
+  if(copyout(myproc()->pagetable, myproc()->sz, addr, (char*)kp, sizeof(*kp)) < 0){
+    kfree(kp);
+    return 0;
+  }
+
+  kfree(kp);
+  return 1;
 }
