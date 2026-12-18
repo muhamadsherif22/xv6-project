@@ -26,6 +26,7 @@ This project implements the reduced requirements in the supplied PDF on top of t
 - FCFS chooses the runnable process that has waited longest in the ready queue. Timer interrupts do not preempt a running process in this mode.
 - Priority mode chooses the highest-priority runnable process, breaking ties by ready-queue arrival order. Timer interrupts yield the CPU so a higher-priority runnable process can preempt a lower-priority process.
 - No turnaround-time, waiting-time, or scheduling-metrics report is added.
+- The stock xv6 `usertests` preemption test is run with `SCHEDULER=PRIORITY` in CI. CI separately builds the default FCFS configuration; FCFS intentionally does not preempt on timer interrupts.
 
 ## Datetime configuration
 
