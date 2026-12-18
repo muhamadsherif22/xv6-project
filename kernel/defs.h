@@ -8,6 +8,7 @@ struct proc;
 struct spinlock;
 struct sleeplock;
 struct stat;
+struct datetime_info;
 struct superblock;
 
 // bio.c
@@ -87,6 +88,9 @@ void            proc_mapstacks(pagetable_t);
 pagetable_t     proc_pagetable(struct proc *);
 void            proc_freepagetable(pagetable_t, uint64);
 int             kkill(int);
+int             kgetptable(uint64, int, uint64);
+int             ksetpriority(int, int);
+int             datetime_now(struct datetime_info *);
 int             killed(struct proc*);
 void            setkilled(struct proc*);
 struct cpu*     mycpu(void);
@@ -100,6 +104,7 @@ void            userinit(void);
 int             kwait(uint64);
 void            wakeup(void*);
 void            yield(void);
+int             scheduler_preemptive(void);
 int             either_copyout(int user_dst, uint64 dst, void *src, uint64 len);
 int             either_copyin(void *dst, int user_src, uint64 src, uint64 len);
 void            procdump(void);

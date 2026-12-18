@@ -23,17 +23,20 @@ main(int argc, char **argv)
       exit(1);
     }
     if (pid1 == 0) {
-      fd = open(argv[i], O_CREATE | O_RDWR);
+      char *name = argv[i];
+      fd = open(name, O_CREATE | O_RDWR);
       if (fd < 0) {
         printf("%s: create %s failed\n", argv[0], argv[i]);
         exit(1);
       }
       memset(buf, '0' + i, SZ);
-      for (i = 0; i < N; i++) {
+      for (int j = 0; j < N; j++) {
         if ((n = write(fd, buf, SZ)) != SZ) {
           printf("write failed %d\n", n);
           exit(1);
         }
+        if (j == 0)
+          printf("logstress: wrote %s\n", name);
       }
       exit(0);
     }

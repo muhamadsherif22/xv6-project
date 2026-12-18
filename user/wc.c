@@ -1,55 +1,160 @@
 #include "kernel/types.h"
-#include "kernel/stat.h"
 #include "kernel/fcntl.h"
 #include "user/user.h"
 
-char buf[512];
+#define BUFSIZE 512
 
-void
-wc(int fd, char *name)
+struct counts {
+  int lines;
+  int words;
+  int bytes;
+  int longest;
+};
+
+static int
+space(int c)
 {
-  int i, n;
-  int l, w, c, inword;
+  return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' ||
+         c == '\v';
+}
 
-  l = w = c = 0;
-  inword = 0;
+static int
+scan(int fd, struct counts *c)
+{
+  char buf[BUFSIZE];
+  int n, i, inword = 0, current = 0;
+
+  c->lines = c->words = c->bytes = c->longest = 0;
   while ((n = read(fd, buf, sizeof(buf))) > 0) {
+    c->bytes += n;
     for (i = 0; i < n; i++) {
-      c++;
-      if (buf[i] == '\n')
-        l++;
-      if (strchr(" \r\t\n\v", buf[i]))
+      int ch = (uchar)buf[i];
+      if (ch == '\n') {
+        c->lines++;
+        if (current > c->longest)
+          c->longest = current;
+        current = 0;
+      } else {
+        current++;
+      }
+      if (space(ch)) {
         inword = 0;
-      else if (!inword) {
-        w++;
+      } else if (!inword) {
+        c->words++;
         inword = 1;
       }
     }
   }
-  if (n < 0) {
-    printf("wc: read error\n");
-    exit(1);
+  if (n < 0)
+    return -1;
+  if (current > c->longest)
+    c->longest = current;
+  return 0;
+}
+
+static void
+print_counts(struct counts *c, int lines, int words, int bytes, int longest,
+             const char *name)
+{
+  int first = 1;
+#define FIELD(enabled, value)                                                  \
+  do {                                                                         \
+    if (enabled) {                                                             \
+      if (!first)                                                              \
+        printf(" ");                                                           \
+      printf("%d", value);                                                     \
+      first = 0;                                                               \
+    }                                                                          \
+  } while (0)
+  FIELD(lines, c->lines);
+  FIELD(words, c->words);
+  FIELD(bytes, c->bytes);
+  FIELD(longest, c->longest);
+  if (name) {
+    if (!first)
+      printf(" ");
+    printf("%s", name);
   }
-  printf("%d %d %d %s\n", l, w, c, name);
+  printf("\n");
+#undef FIELD
 }
 
 int
 main(int argc, char *argv[])
 {
-  int fd, i;
+  int lines = 0, words = 0, bytes = 0, longest = 0;
+  int errors = 0, input_files, i, j;
+  struct counts total = {0, 0, 0, 0};
 
-  if (argc <= 1) {
-    wc(0, "");
+  if (argc == 2 && strcmp(argv[1], "?") == 0) {
+    printf("usage: wc [-l] [-w] [-c] [-L] [file ...]\n");
+    printf("Count lines, words, characters, and longest line length.\n");
     exit(0);
   }
 
-  for (i = 1; i < argc; i++) {
-    if ((fd = open(argv[i], O_RDONLY)) < 0) {
-      printf("wc: cannot open %s\n", argv[i]);
+  for (i = 1; i < argc && argv[i][0] == '-'; i++) {
+    if (argv[i][1] == 0) {
+      fprintf(2, "wc: invalid empty option\n");
       exit(1);
     }
-    wc(fd, argv[i]);
-    close(fd);
+    for (j = 1; argv[i][j]; j++) {
+      switch (argv[i][j]) {
+      case 'l':
+        lines = 1;
+        break;
+      case 'w':
+        words = 1;
+        break;
+      case 'c':
+        bytes = 1;
+        break;
+      case 'L':
+        longest = 1;
+        break;
+      default:
+        fprintf(2, "wc: unknown option -%c\n", argv[i][j]);
+        exit(1);
+      }
+    }
   }
-  exit(0);
+  if (!lines && !words && !bytes && !longest)
+    lines = words = bytes = 1;
+
+  if (i == argc) {
+    struct counts c;
+    if (scan(0, &c) < 0) {
+      fprintf(2, "wc: read error on standard input\n");
+      exit(1);
+    }
+    print_counts(&c, lines, words, bytes, longest, 0);
+    exit(0);
+  }
+
+  input_files = argc - i;
+  for (; i < argc; i++) {
+    int fd = open(argv[i], O_RDONLY);
+    struct counts c;
+    if (fd < 0) {
+      fprintf(2, "wc: cannot open %s\n", argv[i]);
+      errors = 1;
+      continue;
+    }
+    if (scan(fd, &c) < 0) {
+      fprintf(2, "wc: read error on %s\n", argv[i]);
+      errors = 1;
+      close(fd);
+      continue;
+    }
+    close(fd);
+    print_counts(&c, lines, words, bytes, longest, argv[i]);
+    total.lines += c.lines;
+    total.words += c.words;
+    total.bytes += c.bytes;
+    if (c.longest > total.longest)
+      total.longest = c.longest;
+  }
+  if (input_files > 1) {
+    print_counts(&total, lines, words, bytes, longest, "total");
+  }
+  exit(errors ? 1 : 0);
 }

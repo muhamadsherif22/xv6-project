@@ -18,6 +18,7 @@ OBJS = \
   $K/trap.o \
   $K/syscall.o \
   $K/sysproc.o \
+  $K/datetime.o \
   $K/bio.o \
   $K/fs.o \
   $K/log.o \
@@ -79,6 +80,14 @@ CFLAGS += -fno-builtin-free
 CFLAGS += -fno-builtin-memcpy -Wno-main
 CFLAGS += -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf
 CFLAGS += -I.
+SCHEDULER ?= FCFS
+BOOT_EPOCH ?= 1704067200
+ifeq ($(SCHEDULER),PRIORITY)
+CFLAGS += -DSCHEDULER_PRIORITY
+else ifneq ($(SCHEDULER),FCFS)
+$(error SCHEDULER must be FCFS or PRIORITY)
+endif
+CFLAGS += -DBOOT_EPOCH=$(BOOT_EPOCH)
 CFLAGS += $(shell $(CC) -fno-stack-protector -E -x c /dev/null >/dev/null 2>&1 && echo -fno-stack-protector)
 
 # Disable PIE when possible (for Ubuntu 16.10 toolchain)
@@ -153,6 +162,11 @@ UPROGS=\
 	$U/_forphan\
 	$U/_dorphan\
 	$U/_sync\
+	$U/_cp\
+	$U/_diff\
+	$U/_uptime\
+	$U/_datetime\
+	$U/_schedtest
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

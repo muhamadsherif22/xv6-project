@@ -130,8 +130,20 @@ class QEMU(object):
 
 def crash_log():
     q = QEMU(True)
+    q.monitor(r"^[$] ", timeout=30)
     q.cmd("logstress f0 f1 f2 f3 f4 f5\n")
-    time.sleep(2)
+    names = ["f0", "f1", "f2", "f3", "f4", "f5"]
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        time.sleep(0.1)
+        q.read()
+        output = q.output.replace("\r", "")
+        if all(re.search(r"^logstress: wrote " + name + r"$", output, re.M)
+               for name in names):
+            break
+    else:
+        q.error("logstress writers did not become ready")
+    time.sleep(0.1)
     q.crash()
     q.stop()
 
@@ -193,6 +205,37 @@ def test_crash():
     test_log()
     test_forphan()
     test_dorphan()
+
+def test_reduced():
+    q = QEMU(True)
+    q.cmd("find . README\n")
+    q.monitor(r"^\./README$", timeout=30)
+
+    q.cmd("cp README copy.txt\n")
+    q.cmd("diff README copy.txt\n")
+    q.monitor(r"^Files are identical$", timeout=30)
+
+    q.cmd("wc -l README\n")
+    q.monitor(r"^\d+ README$", timeout=30)
+
+    q.cmd("echo changed > copy.txt\n")
+    q.cmd("diff README copy.txt\n")
+    q.monitor(r"^\d+ [<>] ", timeout=30)
+
+    q.cmd("ps\n")
+    q.monitor(r"^PID PPID STATE SIZE NAME$", timeout=30)
+    q.monitor(r"^\d+ \d+ RUNNING \d+ ps$", timeout=30)
+
+    q.cmd("uptime\n")
+    q.monitor(r"^\d+ ticks since boot$", timeout=30)
+    q.cmd("datetime\n")
+    q.monitor(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$", timeout=30)
+
+    q.cmd("schedtest\n")
+    q.monitor(r"^schedtest: complete$", timeout=60)
+    q.stop()
+    print("PASS reduced-project smoke test")
+
 
 def test_usertests(test=""):
     timeout = 600

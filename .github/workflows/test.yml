@@ -8,8 +8,11 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-linux-gnu qemu-system-riscv clang-format bc
       - run: make fmt && git diff --exit-code
       - run: make kernel/kernel fs.img
-      - run: ./test-xv6.py usertests
-      - run: ./test-xv6.py crash
+      - run: make clean && make SCHEDULER=PRIORITY kernel/kernel fs.img
+      - run: SCHEDULER=PRIORITY ./test-xv6.py usertests
+      - run: CPUS=1 SCHEDULER=PRIORITY ./test-xv6.py crash
+      - run: make clean && CPUS=1 SCHEDULER=FCFS ./test-xv6.py reduced
+      - run: make clean && CPUS=1 SCHEDULER=PRIORITY ./test-xv6.py reduced
 
   macos:
     runs-on: macos-latest

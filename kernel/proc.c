@@ -5,6 +5,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "procinfo.h"
 
 struct cpu cpus[NCPU];
 
@@ -25,6 +26,19 @@ extern char trampoline[]; // trampoline.S
 // memory model when using p->parent.
 // must be acquired before any p->lock.
 struct spinlock wait_lock;
+static struct spinlock sched_lock;
+static uint64 next_ready_order;
+
+// Assign a stable order whenever a process becomes runnable.
+static uint64
+next_runnable_order(void)
+{
+  uint64 order;
+  acquire(&sched_lock);
+  order = next_ready_order++;
+  release(&sched_lock);
+  return order;
+}
 
 // Allocate a page for each process's kernel stack.
 // Map it high in memory, followed by an invalid
@@ -51,6 +65,8 @@ procinit(void)
 
   initlock(&pid_lock, "nextpid");
   initlock(&wait_lock, "wait_lock");
+  initlock(&sched_lock, "sched_order");
+  next_ready_order = 0;
   for (p = proc; p < &proc[NPROC]; p++) {
     initlock(&p->lock, "proc");
     p->state = UNUSED;
@@ -123,6 +139,8 @@ allocproc(void)
 
 found:
   p->pid = allocpid();
+  p->priority = DEFAULT_PRIORITY;
+  p->ready_order = 0;
   p->state = USED;
 
   // Allocate a trapframe page.
@@ -163,6 +181,9 @@ freeproc(struct proc *p)
   p->pagetable = 0;
   p->sz = 0;
   p->pid = 0;
+  p->parent = 0;
+  p->priority = 0;
+  p->ready_order = 0;
   p->name[0] = 0;
   p->chan = 0;
   p->killed = 0;
@@ -225,6 +246,7 @@ userinit(void)
 
   p->cwd = namei("/");
 
+  p->ready_order = next_runnable_order();
   p->state = RUNNABLE;
 
   release(&p->lock);
@@ -258,9 +280,13 @@ growproc(int n)
 int
 kfork(void)
 {
-  int i, pid;
+  int i, pid, parent_priority;
   struct proc *np;
   struct proc *p = myproc();
+
+  acquire(&p->lock);
+  parent_priority = p->priority;
+  release(&p->lock);
 
   // Allocate process.
   if ((np = allocproc()) == 0) {
@@ -273,6 +299,7 @@ kfork(void)
     release(&np->lock);
     return -1;
   }
+  np->priority = parent_priority;
   np->sz = p->sz;
 
   // copy saved user registers.
@@ -298,6 +325,7 @@ kfork(void)
   release(&wait_lock);
 
   acquire(&np->lock);
+  np->ready_order = next_runnable_order();
   np->state = RUNNABLE;
   release(&np->lock);
 
@@ -418,6 +446,142 @@ kwait(uint64 addr)
   }
 }
 
+static char *
+proc_state_name(enum procstate state)
+{
+  switch (state) {
+  case USED:
+    return "USED";
+  case SLEEPING:
+    return "SLEEPING";
+  case RUNNABLE:
+    return "RUNNABLE";
+  case RUNNING:
+    return "RUNNING";
+  case ZOMBIE:
+    return "ZOMBIE";
+  default:
+    return "UNKNOWN";
+  }
+}
+
+// Copy a bounded snapshot of active processes into the caller's address
+// space. The count is written only after all rows have been copied.
+int
+kgetptable(uint64 userbuf, int capacity, uint64 usercount)
+{
+  struct proc *p;
+  struct proc *self = myproc();
+  struct procinfo row;
+  int count = 0;
+  int zero = 0;
+
+  if (userbuf == 0 || usercount == 0 || capacity < 1 || capacity > NPROC)
+    return 0;
+  if (copyout(self->pagetable, self->sz, usercount, (char *)&zero,
+              sizeof(zero)) < 0)
+    return 0;
+
+  for (p = proc; p < &proc[NPROC]; p++) {
+    int active;
+
+    acquire(&wait_lock);
+    acquire(&p->lock);
+    active = p->state != UNUSED;
+    if (active) {
+      if (count >= capacity) {
+        release(&p->lock);
+        release(&wait_lock);
+        return 0;
+      }
+      row.pid = p->pid;
+      row.ppid = p->parent ? p->parent->pid : 0;
+      safestrcpy(row.state, proc_state_name(p->state), sizeof(row.state));
+      row.size = p->sz;
+      safestrcpy(row.name, p->name, sizeof(row.name));
+    }
+    release(&p->lock);
+    release(&wait_lock);
+
+    if (active) {
+      uint64 dst = userbuf + count * sizeof(row);
+      if (dst < userbuf)
+        return 0;
+      if (copyout(self->pagetable, self->sz, dst, (char *)&row, sizeof(row)) <
+          0)
+        return 0;
+      count++;
+    }
+  }
+  if (copyout(self->pagetable, self->sz, usercount, (char *)&count,
+              sizeof(count)) < 0)
+    return 0;
+  return 1;
+}
+
+int
+ksetpriority(int pid, int priority)
+{
+  struct proc *p;
+
+  if (pid < 1 || priority < 0 || priority > MAX_PRIORITY)
+    return -1;
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+    if (p->pid == pid && p->state != UNUSED) {
+      p->priority = priority;
+      release(&p->lock);
+      return 0;
+    }
+    release(&p->lock);
+  }
+  return -1;
+}
+
+int
+scheduler_preemptive(void)
+{
+#ifdef SCHEDULER_PRIORITY
+  return 1;
+#else
+  return 0;
+#endif
+}
+
+static struct proc *
+choose_runnable(void)
+{
+  struct proc *p, *best = 0;
+#ifdef SCHEDULER_PRIORITY
+  int best_priority = -1;
+#endif
+  uint64 best_order = ~0ULL;
+
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+    if (p->state == RUNNABLE) {
+      int better = 0;
+#ifdef SCHEDULER_PRIORITY
+      if (best == 0 || p->priority > best_priority ||
+          (p->priority == best_priority && p->ready_order < best_order))
+        better = 1;
+#else
+      if (best == 0 || p->ready_order < best_order)
+        better = 1;
+#endif
+      if (better) {
+        best = p;
+#ifdef SCHEDULER_PRIORITY
+        best_priority = p->priority;
+#endif
+        best_order = p->ready_order;
+      }
+    }
+    release(&p->lock);
+  }
+  return best;
+}
+
 // Per-CPU process scheduler.
 // Each CPU calls scheduler() after setting itself up.
 // Scheduler never returns.  It loops, doing:
@@ -441,31 +605,27 @@ scheduler(void)
     intr_on();
     intr_off();
 
-    int found = 0;
-    for (p = proc; p < &proc[NPROC]; p++) {
-      acquire(&p->lock);
-      if (p->state == RUNNABLE) {
-        // Switch to chosen process.  It is the process's job
-        // to release its lock and then reacquire it
-        // before jumping back to us.
-        p->state = RUNNING;
-        c->proc = p;
-        swtch(&c->context, &p->context);
-
-        // Don't re-enable interrupts on release.
-        mycpu()->intena = 0;
-
-        // Process is done running for now.
-        // It should have changed its p->state before coming back.
-        c->proc = 0;
-        found = 1;
-      }
-      release(&p->lock);
-    }
-    if (found == 0) {
+    p = choose_runnable();
+    if (p == 0) {
       // nothing to run; stop running on this core until an interrupt.
       asm volatile("wfi");
+      continue;
     }
+
+    acquire(&p->lock);
+    if (p->state != RUNNABLE) {
+      release(&p->lock);
+      continue;
+    }
+    // Switch to the chosen process with p->lock held.
+    p->state = RUNNING;
+    c->proc = p;
+    swtch(&c->context, &p->context);
+
+    // Don't re-enable interrupts on release.
+    mycpu()->intena = 0;
+    c->proc = 0;
+    release(&p->lock);
   }
 }
 
@@ -502,6 +662,7 @@ yield(void)
 {
   struct proc *p = myproc();
   acquire(&p->lock);
+  p->ready_order = next_runnable_order();
   p->state = RUNNABLE;
   sched();
   release(&p->lock);
@@ -588,6 +749,7 @@ wakeup(void *chan)
       // go to sleep, also set it back to RUNNING.
       if (p->state == SLEEPING) {
         p->state = RUNNABLE;
+        p->ready_order = next_runnable_order();
       }
     }
     release(&p->lock);
@@ -611,6 +773,7 @@ kkill(int pid)
       p->killed = 1;
       if (p->state == SLEEPING) {
         // Wake process from sleep().
+        p->ready_order = next_runnable_order();
         p->state = RUNNABLE;
       }
       release(&p->lock);
