@@ -6,6 +6,8 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "vm.h"
+#include "procinfo.h"
+#include "datetime.h"
 
 uint64
 sys_exit(void)
@@ -124,4 +126,41 @@ sys_getppid(void)
     ppid = p->parent->pid;
   release(&wait_lock);
   return ppid;
+}
+
+uint64
+sys_getptable(void)
+{
+  uint64 buffer, count;
+  int capacity;
+
+  argaddr(0, &buffer);
+  argint(1, &capacity);
+  argaddr(2, &count);
+  return kgetptable(buffer, capacity, count);
+}
+
+uint64
+sys_datetime(void)
+{
+  uint64 useraddr;
+  struct datetime_info now;
+  struct proc *p = myproc();
+
+  argaddr(0, &useraddr);
+  if (useraddr == 0 || datetime_now(&now) < 0)
+    return 0;
+  if (copyout(p->pagetable, p->sz, useraddr, (char *)&now, sizeof(now)) < 0)
+    return 0;
+  return 1;
+}
+
+uint64
+sys_setpriority(void)
+{
+  int pid, priority;
+
+  argint(0, &pid);
+  argint(1, &priority);
+  return ksetpriority(pid, priority);
 }

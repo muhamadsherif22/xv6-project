@@ -44,3 +44,6 @@ entry("pause");
 entry("uptime");
 entry("sync");
 entry("getppid");
+entry("getptable");
+entry("datetime");
+entry("setpriority");

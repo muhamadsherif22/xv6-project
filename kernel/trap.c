@@ -81,8 +81,9 @@ usertrap(void)
   if (killed(p))
     kexit(-1);
 
-  // give up the CPU if this is a timer interrupt.
-  if (which_dev == 2)
+  // Priority scheduling is preemptive; FCFS keeps the CPU until the
+  // process blocks, exits, or voluntarily yields.
+  if (which_dev == 2 && scheduler_preemptive())
     yield();
 
   prepare_return();
@@ -153,8 +154,8 @@ kerneltrap()
     panic("kerneltrap");
   }
 
-  // give up the CPU if this is a timer interrupt.
-  if (which_dev == 2 && myproc() != 0)
+  // Priority scheduling is preemptive; FCFS does not time-slice.
+  if (which_dev == 2 && myproc() != 0 && scheduler_preemptive())
     yield();
 
   // the yield() may have caused some traps to occur,
