@@ -121,3 +121,18 @@ sys_getptable(void)
   argint(1, &nproc);
   return getptable(addr, nproc);
 }
+
+extern struct spinlock wait_lock;
+
+uint64
+sys_getppid(void)
+{
+  struct proc *p = myproc();
+  int ppid = 0;
+
+  acquire(&wait_lock);
+  if(p->parent)
+    ppid = p->parent->pid;
+  release(&wait_lock);
+  return ppid;
+}

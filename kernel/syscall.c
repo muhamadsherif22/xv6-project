@@ -103,6 +103,7 @@ extern uint64 sys_unlink(void);
 extern uint64 sys_link(void);
 extern uint64 sys_mkdir(void);
 extern uint64 sys_close(void);
+extern uint64 sys_getppid(void);
 extern uint64 sys_sync(void);
 
 // An array mapping syscall numbers from syscall.h
@@ -120,7 +121,7 @@ static uint64 (*syscalls[])(void) = {
   [SYS_chdir]   = sys_chdir,
   [SYS_dup]     = sys_dup,
   [SYS_getpid]  = sys_getpid,
-  [SYS_getptable] = sys_getptable,
+  [SYS_getptable] = sys_getptable,[SYS_getppid] = sys_getppid,
   [SYS_sbrk]    = sys_sbrk,
   [SYS_pause]   = sys_pause,
   [SYS_uptime]  = sys_uptime,

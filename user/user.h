@@ -26,6 +26,7 @@ int getptable(struct pstat*, int);
 char *sys_sbrk(int, int);
 int pause(int);
 int uptime(void);
+int getppid(void);
 int sync(void);
 
 // ulib.c
