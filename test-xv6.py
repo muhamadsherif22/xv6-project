@@ -130,7 +130,7 @@ class QEMU(object):
 
 def crash_log():
     q = QEMU(True)
-    q.monitor(r"^\\$ ", timeout=30)
+    q.monitor(r"^[$] ", timeout=30)
     q.cmd("logstress f0 f1 f2 f3 f4 f5\n")
     names = ["f0", "f1", "f2", "f3", "f4", "f5"]
     deadline = time.time() + 30
