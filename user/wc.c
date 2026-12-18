@@ -138,9 +138,12 @@ main(int argc, char *argv[])
   }
 
   for (i = 1; i < argc && argv[i][0] == '-'; i++) {
+    if (strcmp(argv[i], "--") == 0) {
+      i++;
+      break;
+    }
     if (argv[i][1] == 0) {
-      fprintf(2, "wc: invalid empty option\n");
-      exit(1);
+      break; // A single dash names standard input.
     }
     for (j = 1; argv[i][j]; j++) {
       switch (argv[i][j]) {
@@ -177,7 +180,8 @@ main(int argc, char *argv[])
 
   input_files = argc - i;
   for (; i < argc; i++) {
-    int fd = open(argv[i], O_RDONLY);
+    int from_stdin = strcmp(argv[i], "-") == 0;
+    int fd = from_stdin ? 0 : open(argv[i], O_RDONLY);
     struct counts c;
     if (fd < 0) {
       fprintf(2, "wc: cannot open %s\n", argv[i]);
@@ -187,10 +191,12 @@ main(int argc, char *argv[])
     if (scan(fd, &c) < 0) {
       fprintf(2, "wc: read error on %s\n", argv[i]);
       errors = 1;
-      close(fd);
+      if (!from_stdin)
+        close(fd);
       continue;
     }
-    close(fd);
+    if (!from_stdin)
+      close(fd);
     print_counts(&c, lines, words, characters, longest, argv[i]);
     total.lines += c.lines;
     total.words += c.words;
