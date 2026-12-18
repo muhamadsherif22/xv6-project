@@ -27,11 +27,15 @@ main(int argc, char *argv[])
 {
   struct datetime_info now;
 
+  if (argc == 2 && strcmp(argv[1], "?") == 0) {
+    printf("usage: datetime\n");
+    printf("Show the current project clock in UTC.\n");
+    exit(0);
+  }
   if (argc != 1) {
     fprintf(2, "usage: datetime\n");
     exit(1);
   }
-  (void)argv;
   if (!datetime(&now)) {
     fprintf(2, "datetime: system call failed\n");
     exit(1);

@@ -45,7 +45,7 @@ For example, `ps` requests a bounded process snapshot with `getptable`, uses `ge
 - **Priority:** The kernel chooses the runnable process with the highest numeric priority. Equal priorities use ready-order to break ties. Timer interrupts yield the CPU, allowing a newly runnable higher-priority process to run.
 - **Priority values:** The helper `setpriority(pid, priority)` accepts values from 0 through 31; larger values are higher priority. A child inherits its parent's priority. It exists to assign and demonstrate priorities.
 
-`schedtest` runs a child and parent with different priorities. In priority mode, the child can preempt the parent and later lower its priority so the parent resumes. Use one QEMU CPU when demonstrating the order.
+`schedtest` records three events through a pipe. On one CPU, FCFS produces PHL and priority scheduling produces HPL. P marks the parent finishing its work, H marks the child starting at high priority, and L marks the child finishing at low priority.
 
 ## Suggested live demonstration
 

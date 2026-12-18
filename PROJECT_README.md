@@ -8,8 +8,8 @@ This project implements the reduced requirements in the supplied PDF on top of t
 
 - `find <start-directory> <file-name>` recursively searches below the starting directory and prints a path for each matching regular file. It skips `.` and `..`, checks path bounds, and reports traversal errors. `find ?` prints help.
 - `cp <source> <destination>` copies a regular file, checks for source/destination identity, handles partial writes, and closes both files on every path. `cp ?` prints help.
-- `wc [-l] [-w] [-c] [-L] [file ...]` counts lines, words, input bytes (one byte per character for ASCII text), and longest line length. With no flags it prints line, word, and character counts. Multiple input files produce a `total` row. `wc ?` prints help.
-- `diff <file1> <file2>` compares corresponding lines, reports 1-indexed differences, identifies lines present on only one side, and prints `Files are identical` for equal files. `diff ?` prints help.
+- `wc [-l] [-w] [-c] [-L] [file ...]` counts lines, words, UTF-8 characters, and longest line length in characters. Invalid UTF-8 bytes each count as one character. Words are separated by ASCII whitespace. With no flags it prints line, word, and character counts. Multiple input files produce a `total` row. `wc ?` prints help.
+- `diff <file1> <file2>` compares corresponding lines, reports 1-indexed differences, identifies lines present on only one side, and prints `Files are identical` for equal files. It exits with 0 for identical files, 1 for differences, and 2 for errors. `diff ?` prints help.
 
 ### System calls and demonstrations
 
@@ -79,7 +79,7 @@ make clean
 make SCHEDULER=PRIORITY CPUS=1 qemu
 ```
 
-In each xv6 shell, run `schedtest`. FCFS lets the parent keep the CPU until it waits; priority mode lets the higher-priority child take over at a timer interrupt and later lets the parent resume after the child lowers its priority. This is a behavior demonstration; the reduced assignment does not require scheduling metrics.
+In each xv6 shell, run `schedtest`. With one CPU, FCFS prints `schedtest: order PHL` and priority mode prints `schedtest: order HPL`. P marks the parent finishing its work, H marks the child starting at high priority, and L marks the child finishing at low priority. A pipe records the order. The reduced assignment does not require scheduling metrics.
 
 Suggested command demonstrations:
 
@@ -94,3 +94,16 @@ ps
 uptime
 datetime
 ```
+
+On Ubuntu, install the build dependencies and run the automated checks from the repository root.
+
+```sh
+sudo apt-get update
+sudo apt-get install -y build-essential gcc-riscv64-linux-gnu qemu-system-riscv bc perl python3
+make clean
+CPUS=1 SCHEDULER=FCFS ./test-xv6.py reduced
+make clean
+CPUS=1 SCHEDULER=PRIORITY ./test-xv6.py reduced
+```
+
+To exit an interactive QEMU session, press Ctrl-A followed by X.
