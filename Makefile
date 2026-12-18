@@ -166,6 +166,7 @@ UPROGS=\
 	$U/_diff\
 	$U/_uptime\
 	$U/_wctimecheck\
+	$U/_findcheck\
 	$U/_diffcheck\
 	$U/_datetimecheck\
 	$U/_datetime\
