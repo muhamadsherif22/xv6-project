@@ -11,6 +11,8 @@ jobs:
       - run: make clean && make SCHEDULER=PRIORITY kernel/kernel fs.img
       - run: SCHEDULER=PRIORITY ./test-xv6.py usertests
       - run: SCHEDULER=PRIORITY ./test-xv6.py crash
+      - run: make clean && CPUS=1 SCHEDULER=FCFS ./test-xv6.py reduced
+      - run: make clean && CPUS=1 SCHEDULER=PRIORITY ./test-xv6.py reduced
 
   macos:
     runs-on: macos-latest
