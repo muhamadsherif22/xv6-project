@@ -12,6 +12,7 @@ run_for_ticks(int duration)
 
   while (uptime() - start < duration)
     work++;
+  (void)work;
 }
 
 int
