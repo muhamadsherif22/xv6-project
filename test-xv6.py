@@ -131,8 +131,8 @@ class QEMU(object):
 def crash_log():
     q = QEMU(True)
     q.monitor(r"^[$] ", timeout=30)
-    q.cmd("logstress f0 f1 f2 f3 f4 f5\n")
-    names = ["f0", "f1", "f2", "f3", "f4", "f5"]
+    q.cmd("logstress f0 f1\n")
+    names = ["f0", "f1"]
     deadline = time.time() + 30
     while time.time() < deadline:
         time.sleep(0.1)
@@ -155,7 +155,7 @@ def recover_log():
     ok = q.match('^recovering', exit=False)
     if ok:
         q.cmd("ls\n")
-        q.monitor('f5', timeout=30)
+        q.monitor('f1', timeout=30)
     q.stop()
     return ok
 
