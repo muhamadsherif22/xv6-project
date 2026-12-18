@@ -136,7 +136,8 @@ def crash_log():
     while time.time() < deadline:
         time.sleep(0.1)
         q.read()
-        if all(re.search(r"^logstress: wrote " + name + r"$", q.output, re.M)
+        output = q.output.replace("\r", "")
+        if all(re.search(r"^logstress: wrote " + name + r"$", output, re.M)
                for name in names):
             break
     else:
