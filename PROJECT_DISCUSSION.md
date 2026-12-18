@@ -12,8 +12,8 @@ The supplied requirements PDF describes four command and system-call assignments
 
 | Branch | Student review owner | Assignment |
 | --- | --- | --- |
-| `student1-find-getppid` | Mohamed | `find`, `getppid`, shared `ps` |
-| `student2-cp-getptable` | Ahmed | `cp`, `getptable`, shared `ps` |
+| `student1-find-getppid` | Mohamed | `find`, `getppid`, shared `ps`, `findcheck` |
+| `student2-cp-getptable` | Ahmed | `cp`, `getptable`, shared `ps`, `cpcheck` |
 | `student1-wc-uptime` | Mohamed | `wc`, `uptime`, `wctimecheck` |
 | `student2-diff-datetime` | Ahmed | `diff`, `datetime`, `diffcheck`, `datetimecheck` |
 
