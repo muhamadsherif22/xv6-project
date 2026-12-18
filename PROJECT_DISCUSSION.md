@@ -12,8 +12,8 @@ The supplied requirements PDF describes a four-student group. Our team has two s
 
 | Student | Commands | System-call work and demonstration |
 | --- | --- | --- |
-| Ahmed | `find`, `wc` | `getppid`, `uptime`, shared `ps` integration |
-| Mohamed | `cp`, `diff` | `getptable`, `datetime`, shared `ps` integration |
+| Mohamed | `find`, `wc` | `getppid`, `uptime`, shared `ps` integration |
+| Ahmed | `cp`, `diff` | `getptable`, `datetime`, shared `ps` integration |
 | Both | Review kernel scheduling and test the integrated system | Explain the FCFS and priority modes |
 
 These are review areas, not a substitute for genuine student contributions. Each student should review the assigned code, make their own accurately attributed commit, and be ready to explain it.
