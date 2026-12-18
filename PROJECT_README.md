@@ -36,32 +36,18 @@ The separate guide referenced by the PDF was not attached. The fallback implemen
 
 | Student | Commands | System calls and demos |
 | --- | --- | --- |
-| Ahmed | `find`, `wc` | `getppid`, `uptime`, shared `ps` integration |
-| Mohamed | `cp`, `diff` | `getptable`, `datetime`, `ps` integration |
+| Mohamed | `find`, `wc` | `getppid`, `uptime`, shared `ps` integration |
+| Ahmed | `cp`, `diff` | `getptable`, `datetime`, `ps` integration |
 
-This proposed review split follows the existing student branch names. Both students should review and demonstrate both schedulers.
+This proposed review split follows the original student pull requests and their recorded authors. Both students should review and demonstrate both schedulers.
 
 Both students should review and understand the scheduler implementation, then contribute an authentic commit of their own before merging the work. Assistant-authored commits must not be represented as student-authored work.
 
 ## GitHub workflow
 
-Create a shared repository from the course-approved xv6 starter and add both students as collaborators. Work from separate branches and submit pull requests:
+The original student pull requests cover `find` and `getppid` in PR #1, and `cp` and `getptable` in PR #2. PR #1 was merged directly. PR #2 was closed before its history was integrated. The later history merge retains its original commits while keeping the expanded, tested implementation. Subsequent AI-assisted changes are identified in their commit messages.
 
-```sh
-git switch main
-git pull --ff-only
-git switch -c ahmed-find-wc-getppid-uptime
-# Ahmed reviews and commits his own assigned changes.
-git push -u origin ahmed-find-wc-getppid-uptime
-
-git switch main
-git pull --ff-only
-git switch -c mohamed-cp-diff-getptable-datetime
-# Mohamed reviews and commits his own assigned changes.
-git push -u origin mohamed-cp-diff-getptable-datetime
-```
-
-Open a pull request for each branch, review it together, merge both into `main`, then resolve conflicts and verify the integrated tree. Keep commit authorship accurate; don't enter passwords into source files or Git history.
+Keep both students as repository collaborators and retain their original branches as evidence. Review and demonstrate the integrated work together. Keep commit authorship accurate.
 
 ## Build and run
 
