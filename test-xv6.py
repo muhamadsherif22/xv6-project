@@ -131,7 +131,17 @@ class QEMU(object):
 def crash_log():
     q = QEMU(True)
     q.cmd("logstress f0 f1 f2 f3 f4 f5\n")
-    time.sleep(2)
+    names = ["f0", "f1", "f2", "f3", "f4", "f5"]
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        time.sleep(0.1)
+        q.read()
+        if all(re.search(r"^logstress: wrote " + name + r"$", q.output, re.M)
+               for name in names):
+            break
+    else:
+        q.error("logstress writers did not become ready")
+    time.sleep(0.1)
     q.crash()
     q.stop()
 
