@@ -241,6 +241,7 @@ def test_reduced():
 
     check_shell(q, "find . README", r"^\./README$")
     check_shell(q, "findcheck", r"^findcheck: PASS$")
+    check_shell(q, "cpcheck", r"^cpcheck: PASS$")
     check_shell(q, "cp README copy.txt")
     check_shell(q, "diff README copy.txt", r"^Files are identical$")
     check_shell(q, "cp README README", r"^cp: source and destination are the same file$")
