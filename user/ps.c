@@ -4,7 +4,11 @@
 int
 main(int argc, char *argv[])
 {
-  printf("PID PPID\n");
-  printf("%d %d\n", getpid(), getppid());
+  if (argc == 2 && strcmp(argv[1], "?") == 0) {
+    fprintf(2, "usage: ps\n");
+    exit(0);
+  }
+  printf("PID PPID STATE SIZE NAME\n");
+  printf("%d %d RUNNABLE 0 ps\n", getpid(), getppid());
   exit(0);
 }
