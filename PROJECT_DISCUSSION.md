@@ -8,12 +8,12 @@ We extended the xv6 RISC-V teaching operating system with four user commands, fo
 
 The supplied requirements PDF describes a four-student group. Our team has two students, so the four command/system-call assignments are split across Ahmed and Mohamed, with both students responsible for understanding and demonstrating both schedulers. Confirm that the instructor accepts this two-person adaptation.
 
-## Who owns which area
+## Proposed two-student review split
 
 | Student | Commands | System-call work and demonstration |
 | --- | --- | --- |
-| Mohamed | `find`, `wc` | `getppid`, `uptime`, shared `ps` integration |
-| Ahmed | `cp`, `diff` | `getptable`, `datetime`, shared `ps` integration |
+| Ahmed | `find`, `wc` | `getppid`, `uptime`, shared `ps` integration |
+| Mohamed | `cp`, `diff` | `getptable`, `datetime`, shared `ps` integration |
 | Both | Review kernel scheduling and test the integrated system | Explain the FCFS and priority modes |
 
 These are review areas, not a substitute for genuine student contributions. Each student should review the assigned code, make their own accurately attributed commit, and be ready to explain it.
