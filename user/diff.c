@@ -111,8 +111,10 @@ show_line(int number, char sign, struct line *line, const char *side)
   printf("%d %c ", number, sign);
   if (line->len && write_all(1, line->data, line->len) < 0)
     return -1;
-  if (line->len == 0 || line->data[line->len - 1] != '\n')
+  if (line->len == 0 || line->data[line->len - 1] != '\n') {
     printf("\n");
+    printf("\\ No newline at end of file\n");
+  }
   if (side)
     printf("  [only in %s]\n", side);
   return 0;
