@@ -4,7 +4,7 @@
 int
 main(int argc, char *argv[])
 {
-  int ticks;
+  uint ticks;
   if (argc == 2 && strcmp(argv[1], "?") == 0) {
     printf("usage: uptime\n");
     printf("Show clock ticks since boot.\n");
@@ -14,11 +14,7 @@ main(int argc, char *argv[])
     fprintf(2, "usage: uptime\n");
     exit(1);
   }
-  ticks = uptime();
-  if (ticks < 0) {
-    fprintf(2, "uptime: system call failed\n");
-    exit(1);
-  }
-  printf("%d ticks since boot\n", ticks);
+  ticks = (uint)uptime();
+  printf("%u ticks since boot\n", ticks);
   exit(0);
 }

@@ -165,6 +165,7 @@ UPROGS=\
 	$U/_cp\
 	$U/_diff\
 	$U/_uptime\
+	$U/_wctimecheck\
 	$U/_datetime\
 	$U/_schedtest
 
