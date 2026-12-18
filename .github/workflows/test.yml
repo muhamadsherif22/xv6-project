@@ -6,13 +6,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-linux-gnu qemu-system-riscv clang-format bc
-      - run: make fmt && git diff --exit-code
-      - run: make kernel/kernel fs.img
-      - run: make clean && make SCHEDULER=PRIORITY kernel/kernel fs.img
-      - run: SCHEDULER=PRIORITY ./test-xv6.py usertests
-      - run: CPUS=1 SCHEDULER=PRIORITY ./test-xv6.py crash
-      - run: make clean && CPUS=1 SCHEDULER=FCFS ./test-xv6.py reduced
-      - run: make clean && CPUS=1 SCHEDULER=PRIORITY ./test-xv6.py reduced
+      - name: Verify formatting
+        run: make fmt && git diff --exit-code
+      - name: Build FCFS configuration
+        run: make kernel/kernel fs.img
+      - name: Build priority configuration
+        run: make clean && make SCHEDULER=PRIORITY kernel/kernel fs.img
+      - name: Run stock xv6 tests with preemption
+        run: SCHEDULER=PRIORITY ./test-xv6.py usertests
+      - name: Check filesystem crash recovery (FCFS, one CPU)
+        run: CPUS=1 SCHEDULER=FCFS ./test-xv6.py crash
+      - name: Smoke test FCFS project features
+        run: make clean && CPUS=1 SCHEDULER=FCFS ./test-xv6.py reduced
+      - name: Smoke test priority project features
+        run: make clean && CPUS=1 SCHEDULER=PRIORITY ./test-xv6.py reduced
 
   macos:
     runs-on: macos-latest
