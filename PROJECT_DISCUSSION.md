@@ -8,12 +8,12 @@ We extended the xv6 RISC-V teaching operating system with four user commands, fo
 
 The supplied requirements PDF describes a four-student group. Our team has two students, so the four command/system-call assignments are split across Ahmed and Mohamed, with both students responsible for understanding and demonstrating both schedulers. Confirm that the instructor accepts this two-person adaptation.
 
-## Who owns which area
+## Proposed two-student review split
 
 | Student | Commands | System-call work and demonstration |
 | --- | --- | --- |
-| Mohamed | `find`, `wc` | `getppid`, `uptime`, shared `ps` integration |
-| Ahmed | `cp`, `diff` | `getptable`, `datetime`, shared `ps` integration |
+| Ahmed | `find`, `wc` | `getppid`, `uptime`, shared `ps` integration |
+| Mohamed | `cp`, `diff` | `getptable`, `datetime`, shared `ps` integration |
 | Both | Review kernel scheduling and test the integrated system | Explain the FCFS and priority modes |
 
 These are review areas, not a substitute for genuine student contributions. Each student should review the assigned code, make their own accurately attributed commit, and be ready to explain it.
@@ -45,7 +45,7 @@ For example, `ps` requests a bounded process snapshot with `getptable`, uses `ge
 - **Priority:** The kernel chooses the runnable process with the highest numeric priority. Equal priorities use ready-order to break ties. Timer interrupts yield the CPU, allowing a newly runnable higher-priority process to run.
 - **Priority values:** The helper `setpriority(pid, priority)` accepts values from 0 through 31; larger values are higher priority. A child inherits its parent's priority. It exists to assign and demonstrate priorities.
 
-`schedtest` runs a child and parent with different priorities. In priority mode, the child can preempt the parent and later lower its priority so the parent resumes. Use one QEMU CPU when demonstrating the order.
+`schedtest` records three events through a pipe. On one CPU, FCFS produces PHL and priority scheduling produces HPL. P marks the parent finishing its work, H marks the child starting at high priority, and L marks the child finishing at low priority.
 
 ## Suggested live demonstration
 

@@ -1,4 +1,5 @@
 #include "kernel/types.h"
+#include "kernel/stat.h"
 #include "kernel/fcntl.h"
 #include "user/user.h"
 
@@ -91,34 +92,37 @@ equal(struct line *a, struct line *b)
   return a->len == b->len && memcmp(a->data, b->data, a->len) == 0;
 }
 
-static void
+static int
 write_all(int fd, const char *buf, int len)
 {
   int off = 0;
   while (off < len) {
     int n = write(fd, buf + off, len - off);
     if (n <= 0)
-      return;
+      return -1;
     off += n;
   }
+  return 0;
 }
 
-static void
+static int
 show_line(int number, char sign, struct line *line, const char *side)
 {
   printf("%d %c ", number, sign);
-  if (line->len)
-    write_all(1, line->data, line->len);
+  if (line->len && write_all(1, line->data, line->len) < 0)
+    return -1;
   if (line->len == 0 || line->data[line->len - 1] != '\n')
     printf("\n");
   if (side)
     printf("  [only in %s]\n", side);
+  return 0;
 }
 
 int
 main(int argc, char *argv[])
 {
   int a, b, number = 1, different = 0, status = 0;
+  struct stat sa, sb;
   struct reader left_reader, right_reader;
 
   if (argc == 2 && strcmp(argv[1], "?") == 0) {
@@ -128,18 +132,25 @@ main(int argc, char *argv[])
   }
   if (argc != 3) {
     fprintf(2, "usage: diff <file1> <file2>\n");
-    exit(1);
+    exit(2);
   }
   a = open(argv[1], O_RDONLY);
   if (a < 0) {
     fprintf(2, "diff: cannot open %s\n", argv[1]);
-    exit(1);
+    exit(2);
   }
   b = open(argv[2], O_RDONLY);
   if (b < 0) {
     fprintf(2, "diff: cannot open %s\n", argv[2]);
     close(a);
-    exit(1);
+    exit(2);
+  }
+  if (fstat(a, &sa) < 0 || fstat(b, &sb) < 0 || sa.type != T_FILE ||
+      sb.type != T_FILE) {
+    fprintf(2, "diff: both inputs must be regular files\n");
+    close(a);
+    close(b);
+    exit(2);
   }
   left_reader.fd = a;
   left_reader.pos = left_reader.len = 0;
@@ -155,7 +166,7 @@ main(int argc, char *argv[])
         free(left.data);
       if (has_right > 0)
         free(right.data);
-      status = 1;
+      status = 2;
       break;
     }
     if (has_left == 0 && has_right == 0)
@@ -163,25 +174,32 @@ main(int argc, char *argv[])
     if (has_left && has_right) {
       if (!equal(&left, &right)) {
         different = 1;
-        show_line(number, '<', &left, 0);
-        show_line(number, '>', &right, 0);
+        if (show_line(number, '<', &left, 0) < 0 ||
+            show_line(number, '>', &right, 0) < 0)
+          status = 2;
       }
     } else if (has_left) {
       different = 1;
-      show_line(number, '<', &left, argv[1]);
+      if (show_line(number, '<', &left, argv[1]) < 0)
+        status = 2;
     } else {
       different = 1;
-      show_line(number, '>', &right, argv[2]);
+      if (show_line(number, '>', &right, argv[2]) < 0)
+        status = 2;
     }
     if (has_left)
       free(left.data);
     if (has_right)
       free(right.data);
+    if (status) {
+      fprintf(2, "diff: output error\n");
+      break;
+    }
     number++;
   }
   close(a);
   close(b);
   if (!different && !status)
     printf("Files are identical\n");
-  exit(status);
+  exit(status ? status : different);
 }

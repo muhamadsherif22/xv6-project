@@ -218,57 +218,51 @@ def wait_for_prompt(q, start, timeout=30):
     q.error("xv6 shell prompt")
 
 
+def check_shell(q, command, *patterns):
+    # Match only the output of this command, after the shell returns.
+    q.read()
+    start = len(q.output)
+    q.cmd(command + "\n")
+    wait_for_prompt(q, start, timeout=60)
+    output = q.output[start:].replace("\r", "")
+    for pattern in patterns:
+        if not re.search(pattern, output, re.M):
+            print(f"Command: {command}\nOutput: {output}")
+            q.error(pattern)
+
+
 def test_reduced():
     q = QEMU(True)
     wait_for_prompt(q, 0)
 
-    start = len(q.output)
-    q.cmd("find . README\n")
-    q.monitor(r"^\./README$", timeout=30)
-    wait_for_prompt(q, start)
+    for command in ("find", "cp", "wc", "diff", "ps", "uptime", "datetime",
+                    "schedtest"):
+        check_shell(q, command + " ?", r"^usage: " + command + r"\b")
 
-    start = len(q.output)
-    q.cmd("cp README copy.txt\n")
-    wait_for_prompt(q, start)
-    start = len(q.output)
-    q.cmd("diff README copy.txt\n")
-    q.monitor(r"^Files are identical$", timeout=30)
-    wait_for_prompt(q, start)
-
-    start = len(q.output)
-    q.cmd("wc -l README\n")
-    q.monitor(r"^\d+ README$", timeout=30)
-    wait_for_prompt(q, start)
-
-    start = len(q.output)
-    q.cmd("echo changed > copy.txt\n")
-    wait_for_prompt(q, start)
-    start = len(q.output)
-    q.cmd("diff README copy.txt\n")
-    q.monitor(r"^\d+ [<>] ", timeout=30)
-    wait_for_prompt(q, start)
-
-    start = len(q.output)
-    q.cmd("ps\n")
-    q.monitor(r"^PID PPID STATE SIZE NAME$", timeout=30)
-    q.monitor(r"^\d+ \d+ RUNNING \d+ ps$", timeout=30)
-    wait_for_prompt(q, start)
-
-    start = len(q.output)
-    q.cmd("uptime\n")
-    q.monitor(r"^\d+ ticks since boot$", timeout=30)
-    wait_for_prompt(q, start)
-    start = len(q.output)
-    q.cmd("datetime\n")
-    q.monitor(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$", timeout=30)
-    wait_for_prompt(q, start)
-
-    start = len(q.output)
-    q.cmd("schedtest\n")
-    q.monitor(r"^schedtest: complete$", timeout=60)
-    wait_for_prompt(q, start)
+    check_shell(q, "find . README", r"^\./README$")
+    check_shell(q, "cp README copy.txt")
+    check_shell(q, "diff README copy.txt", r"^Files are identical$")
+    check_shell(q, "cp README README", r"^cp: source and destination are the same file$")
+    check_shell(q, "diff README README", r"^Files are identical$")
+    check_shell(q, "wc -lw README", r"^\d+ \d+ README$")
+    check_shell(q, "wc -L README", r"^\d+ README$")
+    check_shell(q, "wc -c README copy.txt", r"^\d+ total$")
+    check_shell(q, "echo \u00e9\U0001f642 > utf8")
+    check_shell(q, "wc -c utf8", r"^3 utf8$")
+    check_shell(q, "wc -L utf8", r"^2 utf8$")
+    check_shell(q, "wc -z", r"^wc: unknown option -z$")
+    check_shell(q, "echo changed > copy.txt")
+    check_shell(q, "diff README copy.txt", r"^1 < ", r"^1 > changed$")
+    check_shell(q, "diff . README", r"^diff: both inputs must be regular files$")
+    check_shell(q, "ps", r"^PID PPID STATE SIZE NAME$", r"^\d+ \d+ RUNNING \d+ ps$")
+    check_shell(q, "uptime", r"^\d+ ticks since boot$")
+    check_shell(q, "datetime", r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$")
+    mode = os.environ.get("SCHEDULER", "FCFS")
+    order = "HPL" if mode == "PRIORITY" else "PHL"
+    check_shell(q, "schedtest", r"^schedtest: order " + order + r"$",
+                r"^schedtest: complete$")
     q.stop()
-    print("PASS reduced-project smoke test")
+    print(f"PASS reduced-project tests ({mode})")
 
 
 def test_usertests(test=""):
